@@ -76,11 +76,10 @@ def fetch_status(date: str) -> list[dict]:
 
 def send_line(text: str) -> None:
     token = os.environ["LINE_CHANNEL_ACCESS_TOKEN"]
-    user_id = os.environ["LINE_USER_ID"]
     r = requests.post(
-        "https://api.line.me/v2/bot/message/push",
+        "https://api.line.me/v2/bot/message/broadcast",
         headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
-        json={"to": user_id, "messages": [{"type": "text", "text": text[:4900]}]},
+        json={"messages": [{"type": "text", "text": text[:4900]}]},
         timeout=30,
     )
     if r.status_code >= 300:
