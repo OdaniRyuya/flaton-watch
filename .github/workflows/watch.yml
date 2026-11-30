@@ -33,6 +33,7 @@ jobs:
       - run: python check.py
         env:
           TARGET_DATES: ${{ vars.TARGET_DATES }}
+          TARGET_DATES_TO_TOKYO: ${{ vars.TARGET_DATES_TO_TOKYO }}
           LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
           LINE_USER_ID: ${{ secrets.LINE_USER_ID }}
           TEST_NOTIFY: ${{ inputs.test_notify }}
