@@ -43,8 +43,24 @@ def fetch_rooms(date: str, route: str) -> tuple[list[dict], str]:
     s = requests.Session()
     s.headers.update(HEADERS)
 
-    # 1. 利用規約に同意して検索画面を開く（CSRFトークンを取得）
-    r1 = s.get(f"{BASE}/ryokyaku/yoyaku/new", params={"agree_with": "1"}, timeout=30)
+    # 0. ブラウザと同じく、まず予約サイトのトップページを開く（セッションのCookieを受け取る）
+    r0 = s.get(f"{BASE}/ryokyaku", timeout=30)
+    if r0.status_code == 403:
+        body = BeautifulSoup(r0.text, "html.parser").get_text(" ", strip=True)[:300]
+        raise RuntimeError(f"トップページで403 拒否 server={r0.headers.get('Server')} 本文: {body}")
+    r0.raise_for_status()
+
+    # 1. トップページの「同意する」→「新規予約へ進む」と同じ操作で検索画面を開く（CSRFトークンを取得）
+    r1 = s.get(
+        f"{BASE}/ryokyaku/yoyaku/new",
+        params={"agree_with": "1", "commit": "新規予約へ進む"},
+        headers={"Referer": f"{BASE}/ryokyaku"},
+        timeout=30,
+    )
+    if r1.status_code == 403:
+        # 原因の切り分け用：拒否したのが誰か（サーバーの種類）と、拒否ページの文言を出す
+        body = BeautifulSoup(r1.text, "html.parser").get_text(" ", strip=True)[:300]
+        raise RuntimeError(f"403 拒否 server={r1.headers.get('Server')} 本文: {body}")
     r1.raise_for_status()
     token_input = BeautifulSoup(r1.text, "html.parser").select_one("input[name=authenticity_token]")
     if token_input is None:
@@ -60,7 +76,12 @@ def fetch_rooms(date: str, route: str) -> tuple[list[dict], str]:
         "w_ryokyaku_yoyaku[kaeri_jyosen_on]": "",
         "commit": "次へ進む",
     }
-    r2 = s.post(f"{BASE}/ryokyaku/yoyaku/search", data=data, timeout=30)
+    r2 = s.post(
+        f"{BASE}/ryokyaku/yoyaku/search",
+        data=data,
+        headers={"Referer": f"{BASE}/ryokyaku/yoyaku/search", "Origin": BASE},
+        timeout=30,
+    )
     r2.raise_for_status()
     soup = BeautifulSoup(r2.text, "html.parser")
     text = soup.get_text(" ", strip=True)
