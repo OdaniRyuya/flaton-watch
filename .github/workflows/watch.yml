@@ -27,18 +27,30 @@ jobs:
       - run: pip install -r requirements.txt
       - uses: actions/cache/restore@v4
         with:
-          path: state.json
+          path: |
+            state.json
+            ferry_state.json
           key: flaton-state-${{ github.run_id }}
           restore-keys: flaton-state-
-      - run: python check.py
+      - name: バス（FLATON）の確認
+        run: python check.py
         env:
           TARGET_DATES: ${{ vars.TARGET_DATES }}
           TARGET_DATES_TO_TOKYO: ${{ vars.TARGET_DATES_TO_TOKYO }}
           LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
-          LINE_USER_ID: ${{ secrets.LINE_USER_ID }}
           TEST_NOTIFY: ${{ inputs.test_notify }}
+      - name: フェリー（オーシャン東九）の確認
+        if: always() && inputs.test_notify != true
+        run: python ferry.py
+        env:
+          FERRY_DATES: ${{ vars.FERRY_DATES }}
+          FERRY_ROUTE: ${{ vars.FERRY_ROUTE }}
+          FERRY_ROOMS: ${{ vars.FERRY_ROOMS }}
+          LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
       - uses: actions/cache/save@v4
-        if: always() && hashFiles('state.json') != ''
+        if: always() && (hashFiles('state.json') != '' || hashFiles('ferry_state.json') != '')
         with:
-          path: state.json
+          path: |
+            state.json
+            ferry_state.json
           key: flaton-state-${{ github.run_id }}
